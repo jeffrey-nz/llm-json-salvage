@@ -1,0 +1,41 @@
+{
+  "name": "llm-json-salvage",
+  "version": "1.0.0",
+  "description": "Get the JSON out of a language model's answer: strips code fences and chat, mends unescaped quotes and raw newlines inside strings, and says when the answer was cut off instead of passing off a shorter document as whole.",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "index.d.ts", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "jsonrepair": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "jsonrepair": {
+      "optional": true
+    }
+  },
+  "keywords": ["json", "llm", "parse", "repair", "extract", "truncated", "code-fence", "structured-output", "chatgpt", "gemini", "claude", "retry", "validate"],
+  "author": "Jeffrey Dick",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeffrey-nz/llm-json-salvage.git"
+  },
+  "homepage": "https://github.com/jeffrey-nz/llm-json-salvage#readme",
+  "bugs": {
+    "url": "https://github.com/jeffrey-nz/llm-json-salvage/issues"
+  }
+}
