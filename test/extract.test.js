@@ -152,8 +152,34 @@ test('other values are read as their text', () => {
   assert.equal(extractJSON(true), null);
 });
 
-test('triple backticks are removed everywhere, inside strings too', () => {
-  assert.deepEqual(extract('{"code": "```js\\nlet x\\n```"}').value, { code: 'js\nlet x\n' });
+test('Markdown inside a JSON string is data, not an answer fence', () => {
+  assert.deepEqual(extract('{"code": "```js\\nlet x\\n```"}'), clean({ code: '```js\nlet x\n```' }));
+});
+
+test('outer fences can be closed or left open around strings containing fences', () => {
+  const value = ['"quoted" ```JSON\n{"key": true}\n```', '```'];
+  const answer = 'Here you go:\n```json\n' + JSON.stringify(value);
+  assert.deepEqual(extract(answer + '\n```'), clean(value));
+  assert.deepEqual(extract(answer), clean(value));
+});
+
+test('a closing fence after a cut-off array is not part of the repair', () => {
+  assert.deepEqual(extract('```json\n["```", 2,\n```'), { ...mended(['```', 2]), truncated: true });
+});
+
+test('a fenced answer with an unescaped quote in it is still repaired', () => {
+  const inch = '{"size": "5" pipe"}';
+  assert.deepEqual(extract('```json\n' + inch + '\n```').value, extract(inch).value);
+  assert.deepEqual(extract('```json ' + inch + ' ```').value, { size: '5" pipe' });
+});
+
+test('an answer cut off inside a string, with the fence closed after it, is still repaired', () => {
+  assert.deepEqual(extract('```json\n{"a": "hello\n```'), { ...mended({ a: 'hello' }), truncated: true });
+});
+
+test('a code block in one value survives the repair of another', () => {
+  const answer = '```json\n{"code": "```js\\nlet x\\n```", "size": "5" pipe"}\n```';
+  assert.deepEqual(extract(answer).value, { code: '```js\nlet x\n```', size: '5" pipe' });
 });
 
 test('extractJSONDetailed and extractJSON', () => {
