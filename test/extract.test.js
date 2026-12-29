@@ -167,6 +167,21 @@ test('a closing fence after a cut-off array is not part of the repair', () => {
   assert.deepEqual(extract('```json\n["```", 2,\n```'), { ...mended(['```', 2]), truncated: true });
 });
 
+test('a fenced answer with an unescaped quote in it is still repaired', () => {
+  const inch = '{"size": "5" pipe"}';
+  assert.deepEqual(extract('```json\n' + inch + '\n```').value, extract(inch).value);
+  assert.deepEqual(extract('```json ' + inch + ' ```').value, { size: '5" pipe' });
+});
+
+test('an answer cut off inside a string, with the fence closed after it, is still repaired', () => {
+  assert.deepEqual(extract('```json\n{"a": "hello\n```'), { ...mended({ a: 'hello' }), truncated: true });
+});
+
+test('a code block in one value survives the repair of another', () => {
+  const answer = '```json\n{"code": "```js\\nlet x\\n```", "size": "5" pipe"}\n```';
+  assert.deepEqual(extract(answer).value, { code: '```js\nlet x\n```', size: '5" pipe' });
+});
+
 test('extractJSONDetailed and extractJSON', () => {
   assert.deepEqual(extractJSONDetailed('ok: {"a": [1, 2'), { data: { a: [1, 2] }, truncated: true });
   assert.deepEqual(extractJSONDetailed('ok: {"a": [1, 2]}'), { data: { a: [1, 2] }, truncated: false });

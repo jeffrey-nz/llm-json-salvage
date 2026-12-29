@@ -194,30 +194,43 @@ function salvage(text) {
     text = String(text);
   }
 
+  // As written first: fences are removed only outside strings, so a value that holds a code block keeps it.
+  const { jsonStr } = extractBalanced(text);
+  if (!jsonStr) return { data: null, truncated: false, mended: false, error: NO_JSON };
   try {
-    const { jsonStr: candidate, truncated } = extractBalanced(text.trim());
-    if (!candidate) return { data: null, truncated: false, mended: false, error: NO_JSON };
+    return { data: JSON.parse(dropFences(jsonStr)), truncated: false, mended: false, error: null };
+  } catch { /* cut off, or a quote it did not escape: where the strings end is a guess from here on */ }
 
-    // Balancing skips the wrapper, except when a cut-off document still has a closing fence.
-    // Match whole strings (including an unfinished one) before looking for fence markers.
-    const jsonStr = candidate.includes('```')
-      ? candidate.replace(/"(?:[^"\\]|\\.)*"?|```(?:json)?/gis, (part) => part[0] === '"' ? part : '')
-      : candidate;
+  // Then with the wrapper gone. JSON has no raw line break inside a string, so a fence alone on its line is wrapper.
+  const unwrapped = text.replace(/^[ \t]*```(?:json)?[ \t]*\r?$/gim, '').replace(/```\s*$/, '');
+  const kept = salvageFrom(unwrapped);
+  if (kept.error === null) return kept;
 
+  // Last, with every fence gone, wherever it was.
+  return salvageFrom(text.replace(/```(?:json)?/gi, ''));
+}
+
+/** Fence markers removed where they are not part of a string. */
+function dropFences(jsonStr) {
+  if (!jsonStr.includes('```')) return jsonStr;
+  return jsonStr.replace(/"(?:[^"\\]|\\.)*"?|```(?:json)?/gis, (part) => (part[0] === '"' ? part : ''));
+}
+
+/** The first balanced object or array in the text, parsed, or repaired and parsed. */
+function salvageFrom(text) {
+  const { jsonStr, truncated } = extractBalanced(text.trim());
+  if (!jsonStr) return { data: null, truncated: false, mended: false, error: NO_JSON };
+  try {
+    return { data: JSON.parse(jsonStr), truncated: false, mended: false, error: null };
+  } catch (first) {
+    // The structural repair first (it closes a cut-off answer and says so), then the string mender, then the
+    // jsonrepair package if it is installed. parseMended has why they run in that order.
     try {
-      return { data: JSON.parse(jsonStr), truncated: false, mended: false, error: null };
-    } catch (first) {
-      // The structural repair first (it closes a cut-off answer and says so), then the string mender, then the
-      // jsonrepair package if it is installed. parseMended has why they run in that order.
-      try {
-        const data = parseMended(jsonStr, [(s) => repair(s, truncated)]);
-        return { data, truncated, mended: true, error: null };
-      } catch {
-        return { data: null, truncated, mended: false, error: first.message };
-      }
+      const data = parseMended(jsonStr, [(s) => repair(s, truncated)]);
+      return { data, truncated, mended: true, error: null };
+    } catch {
+      return { data: null, truncated, mended: false, error: first.message };
     }
-  } catch (e) {
-    return { data: null, truncated: false, mended: false, error: e.message };
   }
 }
 

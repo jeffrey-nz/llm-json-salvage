@@ -58,7 +58,8 @@ Returns `{ ok, value, truncated, mended, error }` and never throws for bad text.
    inside strings are not counted. Anything before or after is ignored, so when an answer
    holds two JSON blocks, **the first one wins**.
 2. Fence markers outside strings are removed. Markdown inside a string is kept, even if
-   the answer itself starts with a fence that is never closed.
+   the answer itself starts with a fence that is never closed. If the JSON is damaged, where
+   its strings end is a guess, so fences alone on a line go first, and every fence last.
 3. `JSON.parse`. If that works, `mended` is `false`.
 4. Otherwise the repairs are tried in this order, and the first result that parses is
    used: the structural repair (`repair`), the string mender (`mendStrings`), and the
