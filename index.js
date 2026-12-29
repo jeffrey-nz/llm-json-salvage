@@ -195,14 +195,14 @@ function salvage(text) {
   }
 
   try {
-    const cleanText = text
-      .replace(/```json/gi, '')
-      .replace(/```/g, '')
-      .replace(/^(JSON|json)\s*[:：]?\s*/, '')
-      .trim();
+    const { jsonStr: candidate, truncated } = extractBalanced(text.trim());
+    if (!candidate) return { data: null, truncated: false, mended: false, error: NO_JSON };
 
-    const { jsonStr, truncated } = extractBalanced(cleanText);
-    if (!jsonStr) return { data: null, truncated: false, mended: false, error: NO_JSON };
+    // Balancing skips the wrapper, except when a cut-off document still has a closing fence.
+    // Match whole strings (including an unfinished one) before looking for fence markers.
+    const jsonStr = candidate.includes('```')
+      ? candidate.replace(/"(?:[^"\\]|\\.)*"?|```(?:json)?/gis, (part) => part[0] === '"' ? part : '')
+      : candidate;
 
     try {
       return { data: JSON.parse(jsonStr), truncated: false, mended: false, error: null };

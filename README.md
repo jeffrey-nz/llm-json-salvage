@@ -54,10 +54,11 @@ package contains no model client.
 
 Returns `{ ok, value, truncated, mended, error }` and never throws for bad text.
 
-1. Every ```` ```json ```` and ```` ``` ```` marker is removed, and a leading `JSON:` label.
-2. The text from the first `{` or `[` to the bracket that balances it is taken. Brackets
+1. The text from the first `{` or `[` to the bracket that balances it is taken. Brackets
    inside strings are not counted. Anything before or after is ignored, so when an answer
    holds two JSON blocks, **the first one wins**.
+2. Fence markers outside strings are removed. Markdown inside a string is kept, even if
+   the answer itself starts with a fence that is never closed.
 3. `JSON.parse`. If that works, `mended` is `false`.
 4. Otherwise the repairs are tried in this order, and the first result that parses is
    used: the structural repair (`repair`), the string mender (`mendStrings`), and the
@@ -245,9 +246,6 @@ These are behaviours, not plans. Each was run.
 - **The first bracket in the text starts the JSON.** `Use {braces} like this: {"a": 1}`
   is refused, because `{braces}` is found first and is not JSON. Ask the model to put the
   JSON first, or in a fence with nothing bracketed before it.
-- **Triple backticks are removed everywhere, including inside string values.**
-  `{"code": "```js\nlet x\n```"}` gives `{ code: 'js\nlet x\n' }`. If your JSON carries
-  Markdown code blocks, use `parseMended` on text you have already cut out yourself.
 - **The trailing-comma repair is a text replacement** and applies only when the JSON
   does not parse as written. In that case a comma before a bracket inside a string goes
   too: `{"a": "x, ]", "b": 1,}` gives `{ a: 'x]', b: 1 }`.

@@ -152,8 +152,19 @@ test('other values are read as their text', () => {
   assert.equal(extractJSON(true), null);
 });
 
-test('triple backticks are removed everywhere, inside strings too', () => {
-  assert.deepEqual(extract('{"code": "```js\\nlet x\\n```"}').value, { code: 'js\nlet x\n' });
+test('Markdown inside a JSON string is data, not an answer fence', () => {
+  assert.deepEqual(extract('{"code": "```js\\nlet x\\n```"}'), clean({ code: '```js\nlet x\n```' }));
+});
+
+test('outer fences can be closed or left open around strings containing fences', () => {
+  const value = ['"quoted" ```JSON\n{"key": true}\n```', '```'];
+  const answer = 'Here you go:\n```json\n' + JSON.stringify(value);
+  assert.deepEqual(extract(answer + '\n```'), clean(value));
+  assert.deepEqual(extract(answer), clean(value));
+});
+
+test('a closing fence after a cut-off array is not part of the repair', () => {
+  assert.deepEqual(extract('```json\n["```", 2,\n```'), { ...mended(['```', 2]), truncated: true });
 });
 
 test('extractJSONDetailed and extractJSON', () => {
