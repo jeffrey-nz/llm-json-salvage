@@ -24,7 +24,7 @@ No dependencies. Node 18+. ES modules, with TypeScript types.
 ## Quick start
 
 ```
-npm install github:jeffrey-nz/llm-json-salvage
+npm install llm-json-salvage
 ```
 
 ```js
