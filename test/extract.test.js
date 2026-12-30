@@ -127,9 +127,24 @@ test('non-JSON text is refused, not guessed', () => {
 test('text with a bracket that is not JSON is refused', () => {
   const r = extract('See note [a] for details');
   if (!hasLibrary()) assert.equal(r.ok, false);
-  const s = extract('Use {braces} like this: {"a": 1}');
-  assert.equal(s.ok, false);
-  assert.equal(typeof s.error, 'string');
+  assert.deepEqual(extractBalanced('See note [a] for details'), { jsonStr: '[a]', truncated: false });
+});
+
+test('a bracketed word in an introduction is not the answer', () => {
+  assert.deepEqual(extract('Use {braces} like this: {"a": 1}'), clean({ a: 1 }));
+  assert.deepEqual(parse('Use {braces} like this: {"a": 1}'), { a: 1 });
+  assert.deepEqual(extract('See [note] for an example: [1, 2]'), clean([1, 2]));
+  assert.equal(extract('Use {braces} like this: {"items": [1,').truncated, true);
+});
+
+test('a valid, damaged or unfinished first answer still wins', () => {
+  for (const value of [true, false, null]) {
+    assert.deepEqual(extract(`Here [${value}] is the first answer: [1]`), clean([value]));
+  }
+  for (const first of ['{broken}', '{"a":}', '[1, nope]', '{bad: 1}']) {
+    assert.equal(extractBalanced(`${first} then {"b":2}`).jsonStr, first);
+  }
+  assert.equal(extractBalanced('Result {"a": [1] then {"b":2}').truncated, true);
 });
 
 test('null and undefined', () => {
@@ -212,7 +227,7 @@ test('parse throws when there is no JSON', () => {
 });
 
 test('parse throws when the JSON cannot be mended', () => {
-  assert.throws(() => parse('Use {braces} like this: {"a": 1}'), /^Error: not parseable JSON \(/);
+  assert.throws(() => parse('{braces} then {"a": 1}'), /^Error: not parseable JSON \(/);
 });
 
 test('parse throws on a cut-off answer unless told to accept it', () => {

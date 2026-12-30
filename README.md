@@ -56,7 +56,9 @@ Returns `{ ok, value, truncated, mended, error }` and never throws for bad text.
 
 1. The text from the first `{` or `[` to the bracket that balances it is taken. Brackets
    inside strings are not counted. Anything before or after is ignored, so when an answer
-   holds two JSON blocks, **the first one wins**.
+   holds two JSON blocks, **the first one wins**. A single bracketed word between prose words
+   can be skipped before the answer, as in `Use {braces} like this: {"a": 1}`. This does not
+   skip a block at the start, valid arrays such as `[true]`, or a broken object with a key.
 2. Fence markers outside strings are removed. Markdown inside a string is kept, even if
    the answer itself starts with a fence that is never closed. If the JSON is damaged, where
    its strings end is a guess, so fences alone on a line go first, and every fence last.
