@@ -51,7 +51,7 @@ export function extractJSON<T = unknown>(text: unknown): T | null;
 /** The parsed value or null, and whether the text ended before the JSON did. */
 export function extractJSONDetailed<T = unknown>(text: unknown): { data: T | null; truncated: boolean };
 
-/** From the first { or [ to the bracket that balances it; `truncated` when the text ends first. */
+/** The first balanced block after prose labels; `truncated` when the text ends before it closes. */
 export function extractBalanced(text: string): { jsonStr: string | null; truncated: boolean };
 
 /**

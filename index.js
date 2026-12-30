@@ -82,13 +82,23 @@ export function parseMended(src, extraRepairs = []) {
 // ── Finding the JSON in an answer ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * From the first { or [ to the bracket that balances it, ignoring brackets inside strings. When the text ends
+ * From the first { or [ after prose labels to its matching bracket, ignoring brackets inside strings. When the text ends
  * before the brackets balance, everything from the first bracket is returned with `truncated: true`.
  */
 export function extractBalanced(text) {
+  // Only a single word between prose words can be a label. In particular,
+  // [true], [false] and [null] are already JSON, and a damaged answer at
+  // the start must not be discarded in favour of a later one.
+  const label = /(?<=\p{L}\s)(?:\{\p{L}+\}|\[(?!(?:true|false|null)\])\p{L}+\])(?=\s+\p{L})/uy;
   let start = -1;
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '{' || text[i] === '[') {
+      label.lastIndex = i;
+      if (label.test(text)) {
+        if (start === -1) start = i; // keep the first label if no answer follows
+        i = label.lastIndex - 1;
+        continue;
+      }
       start = i;
       break;
     }
